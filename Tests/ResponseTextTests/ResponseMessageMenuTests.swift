@@ -113,6 +113,37 @@ import UIKit
         XCTAssertFalse(textView.canBecomeFirstResponder)
     }
 
+    func testATapOnTheSelectionKeepsItAndATapElsewhereEndsIt() throws {
+        let textView = view("First paragraph.\n\nSecond paragraph.")
+        // Needs a host app's window scene; hosted app suites (Impo NativeTests) run it.
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            throw XCTSkip("No window scene without a host app")
+        }
+        let previousWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(textView)
+        window.makeKeyAndVisible()
+        defer { textView.messageMenu.finish(); window.isHidden = true; previousWindow?.makeKey() }
+
+        textView.messageMenu.beginSelection(in: NSRange(location: 0, length: 16))
+        let selected = try XCTUnwrap(textView.selectedTextRange)
+        let line = try XCTUnwrap(textView.selectionRects(for: selected).first { !$0.rect.isEmpty }).rect
+        XCTAssertTrue(textView.isPointInSelection(CGPoint(x: line.midX, y: line.midY)))
+
+        textView.messageMenu.selectionTapped(at: CGPoint(x: line.midX, y: line.midY))
+        XCTAssertEqual(textView.messageMenu.phase, .selection, "A tap on the selected words keeps the selection")
+        XCTAssertEqual(textView.selectedRange, NSRange(location: 0, length: 16))
+        XCTAssertTrue(textView.isFirstResponder)
+
+        let below = CGPoint(x: line.midX, y: line.maxY + 200)
+        XCTAssertFalse(textView.isPointInSelection(below))
+        textView.messageMenu.selectionTapped(at: below)
+        XCTAssertEqual(textView.messageMenu.phase, .idle, "A tap off the selection ends it")
+        XCTAssertEqual(textView.selectedRange.length, 0)
+        XCTAssertFalse(textView.isFirstResponder)
+    }
+
     func testHostSelectionActionUsesOnlySelectedRenderedTextAndPreservesRichContent() throws {
         let textView = view("First paragraph.\n\n中文 **selected words** $x^2$.\n\n| A | B |\n| --- | --- |\n| one | two |\n\nLast paragraph.")
         let coordinator = MarkdownTextViewRepresentable.Coordinator()

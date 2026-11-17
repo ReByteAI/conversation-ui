@@ -49,9 +49,11 @@ final class ResponseMarkdownTextView: MarkdownTextView {
         case .began:
             let point = gesture.location(in: self)
             guard isPointOnSelectionHandle(point), let selectedTextRange else {
-                // A fresh touch in the response starts a new interaction. Only
-                // dragging a native handle continues the existing selection.
-                if messageMenu.phase == .selection { messageMenu.finish() }
+                // A fresh touch in the response starts a new interaction, except on
+                // the selected text: a tap there brings its menu back
+                // (ResponseMessageMenu.selectionTapped). Only dragging a native
+                // handle changes the existing selection.
+                if messageMenu.phase == .selection && !isPointInSelection(point) { messageMenu.finish() }
                 return
             }
             let start = caretRect(for: selectedTextRange.start)

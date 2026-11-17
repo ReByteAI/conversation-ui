@@ -231,7 +231,16 @@ final class ResponseMessageMenu: NSObject, UIContextMenuInteractionDelegate, UIE
     }
 
     @objc private func dismissSelectionAfterTap(_ gesture: UITapGestureRecognizer) {
-        if gesture.state == .ended, phase == .selection { finish() }
+        guard gesture.state == .ended, let textView else { return }
+        selectionTapped(at: gesture.location(in: textView))
+    }
+
+    /// A tap on the selected text keeps it and brings its menu back, as iOS
+    /// does elsewhere; only a tap off the selection ends it.
+    func selectionTapped(at point: CGPoint) {
+        guard phase == .selection, let textView else { return }
+        if textView.isPointInSelection(point) { refreshSelectionMenu(); return }
+        finish()
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

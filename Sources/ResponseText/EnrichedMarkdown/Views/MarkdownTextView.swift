@@ -207,6 +207,13 @@ class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
         return knobs.contains { hypot($0.x - point.x, $0.y - point.y) <= Self.selectionHandleGrabRadius }
     }
 
+    /// Whether `point` (view coordinates) lands on the selected text: the
+    /// highlighted lines, a little taller so a finger on the line counts.
+    func isPointInSelection(_ point: CGPoint) -> Bool {
+        guard isFirstResponder, let range = selectedTextRange, !range.isEmpty else { return false }
+        return selectionRects(for: range).contains { !$0.rect.isEmpty && $0.rect.insetBy(dx: -4, dy: -6).contains(point) }
+    }
+
     /// The task item whose checkbox margin contains `point` (view
     /// coordinates), or nil.
     func taskListHit(at point: CGPoint) -> TaskListInteraction.Hit? {
