@@ -254,10 +254,24 @@ private struct ConversationListRowRoot: View {
     }
 
     /// One layout pass: place rows, render the ones near the viewport, then restore `anchor`.
+    ///
+    /// Every geometry change goes through here, and none of it animates. A pass can run inside
+    /// another animation (the keyboard hiding, an animated SwiftUI transaction); without this guard
+    /// a new row's frame would animate from its zero frame, so the row would slide down from the top
+    /// of the conversation, and the content offset would animate with it.
     private func relayout(anchor: ConversationListGeometry.Anchor) {
         guard width > 0, !applying else { return }
         applying = true
         defer { applying = false }
+        UIView.performWithoutAnimation {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layoutPass(anchor: anchor)
+            CATransaction.commit()
+        }
+    }
+
+    private func layoutPass(anchor: ConversationListGeometry.Anchor) {
         geometry.spacing = style.spacing
         geometry.top = style.padding.top
         geometry.bottom = style.padding.bottom
@@ -328,11 +342,19 @@ private struct ConversationListRowRoot: View {
         host.sizingOptions = []
         host.safeAreaRegions = []
         host.view.backgroundColor = .clear
+        // Start at its slot, so the view never exists at the top of the list.
+        if let index = geometry.index(of: id), index < geometry.tops.count {
+            let frame = geometry.frame(index)
+            host.view.frame = CGRect(x: 0, y: frame.minY, width: width, height: frame.height)
+        }
         addChild(host)
         scroll.addSubview(host.view)
         host.didMove(toParent: self)
         live[id] = Row(host: host, revision: row.revision)
     }
+
+    /// The view hosting row `id` while it is alive; for tests.
+    func rowView(_ id: String) -> UIView? { live[id]?.host.view }
 
     private func root(for row: ConversationListRow) -> ConversationListRowRoot {
         let id = row.id
