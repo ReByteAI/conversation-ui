@@ -144,7 +144,7 @@ private struct ConversationListRowRoot: View {
     var onVisibleRows: ([String]) -> Void = { _ in }
 
     private let scroll = UIScrollView()
-    private var geometry = ConversationListGeometry()
+    private(set) var geometry = ConversationListGeometry()
     private var content: [String: ConversationListRow] = [:]
     private var live: [String: Row] = [:]
     private var environment = EnvironmentValues()
@@ -387,10 +387,15 @@ private struct ConversationListRowRoot: View {
     }
 
     /// A rendered row changed height (Markdown finished, an image loaded, text streamed in).
-    private func reported(_ height: CGFloat, for id: String) {
+    /// The latest report wins: a row can report a passing height and then its settled one in the same tick.
+    func reported(_ height: CGFloat, for id: String) {
         guard live[id] != nil, height > 0 else { return }
         let measuredHeight = ceil(height)
-        guard abs((geometry.heights[id] ?? -1) - measuredHeight) > 0.5 || !geometry.measured.contains(id) else { return }
+        guard abs((geometry.heights[id] ?? -1) - measuredHeight) > 0.5 || !geometry.measured.contains(id) else {
+            // Back at the height the list already has: drop an earlier report still waiting for the pass.
+            reportedHeights[id] = nil
+            return
+        }
         reportedHeights[id] = measuredHeight
         guard !pending else { return }
         pending = true
