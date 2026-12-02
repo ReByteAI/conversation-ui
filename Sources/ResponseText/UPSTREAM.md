@@ -34,7 +34,7 @@ Local adaptations:
 - Host options, each off or unchanged unless a host sets it:
   - `markdownMessageMenuStyle`: `.contextMenu` (default; Copy, Copy as Markdown, Select
     Text; Rebyte) or `.actionsOverlay` (Copy, Select, Share plus `MarkdownMessageActions`
-    Reply, feedback and the Select title, `MarkdownMessageHandle`; Impo).
+    Reply, feedback, the Select title and a host bubble for the preview, `MarkdownMessageHandle`; Impo).
   - `markdownSelectionAction`: one host action first in the selection menu with the
     selected rendered text (Rebyte's Ask Rebyte).
   - `Link().customURLs` + `onCustomLinkPress`, `onMarkdownBlockquoteFrames`,

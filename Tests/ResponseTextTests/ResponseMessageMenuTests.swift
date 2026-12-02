@@ -67,6 +67,42 @@ import UIKit
         }
         XCTAssertEqual(titles(MarkdownMessageActions()), ["Copy", "Select", "Share"])
         XCTAssertEqual(titles(MarkdownMessageActions(reply: {}, selectTitle: "Select text")), ["Reply", "Copy", "Select text", "Share"])
+        let overlay = ResponseActionsOverlay(textView: view("Reply text."), actions: MarkdownMessageActions(selectTitle: "Select text"), sourceRect: .zero)
+        overlay.loadViewIfNeeded()
+        XCTAssertNotNil(Self.subview(of: overlay.view, id: "message.menu.select"), "The identifier stays the same whatever the title")
+    }
+
+    func testBubbleMenuShowsTheResponseWhereAndAsWideAsItsBubble() throws {
+        let bubble = MarkdownMessageBubble(insets: NSDirectionalEdgeInsets(top: 11, leading: 17, bottom: 11, trailing: 17),
+                                           topLeading: 21, bottomLeading: 21, bottomTrailing: 5, topTrailing: 21)
+        func layout(_ actions: MarkdownMessageActions, source: CGRect) -> ResponseActionsOverlay {
+            let overlay = ResponseActionsOverlay(textView: view("Short bubble."), actions: actions, sourceRect: source)
+            overlay.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            overlay.view.layoutIfNeeded(); overlay.view.layoutIfNeeded()
+            return overlay
+        }
+        let own = layout(MarkdownMessageActions(reply: {}, bubble: bubble), source: CGRect(x: 220, y: 300, width: 130, height: 22))
+        let card = try XCTUnwrap(Self.subview(of: own.view, id: "message.menu.bubble"))
+        let frame = card.convert(card.bounds, to: own.view)
+        XCTAssertEqual(frame.minX, 203, accuracy: 0.5, "The bubble's own place")
+        XCTAssertEqual(frame.width, 164, accuracy: 0.5, "The bubble's own width")
+        XCTAssertEqual(frame.minY, 289, accuracy: 0.5)
+        let reply = try XCTUnwrap(Self.subview(of: own.view, id: "message.menu.reply"))
+        XCTAssertGreaterThan(reply.convert(reply.bounds, to: own.view).midX, own.view.bounds.midX, "The menu sits on the bubble's side")
+
+        let member = layout(MarkdownMessageActions(reply: {}, bubble: bubble), source: CGRect(x: 70, y: 300, width: 130, height: 22))
+        let memberCard = try XCTUnwrap(Self.subview(of: member.view, id: "message.menu.bubble"))
+        XCTAssertEqual(memberCard.convert(memberCard.bounds, to: member.view).minX, 53, accuracy: 0.5)
+        let memberReply = try XCTUnwrap(Self.subview(of: member.view, id: "message.menu.reply"))
+        XCTAssertLessThan(memberReply.convert(memberReply.bounds, to: member.view).midX, member.view.bounds.midX)
+
+        XCTAssertNil(Self.subview(of: layout(MarkdownMessageActions(reply: {}), source: CGRect(x: 16, y: 300, width: 300, height: 22)).view,
+                                  id: "message.menu.bubble"), "Without a bubble the response keeps its full-width card")
+    }
+
+    private static func subview(of view: UIView, id: String) -> UIView? {
+        if view.accessibilityIdentifier == id { return view }
+        return view.subviews.lazy.compactMap { subview(of: $0, id: id) }.first
     }
 
     func testHardBreaksCopyAsNewlinesAndAPlainTextSourceCopiesVerbatim() {
