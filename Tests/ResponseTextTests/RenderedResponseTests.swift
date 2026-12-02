@@ -44,6 +44,30 @@ import UIKit
         XCTAssertTrue(html.contains("nx^{n-1}"))
     }
 
+    /// UIKit gives a non-scrolling text view a container as tall as its bounds; a view placed
+    /// a fraction of a point short of its measured height must still lay out its last line.
+    func testAViewShortOfItsMeasuredHeightStillLaysOutItsLastLine() {
+        let text = MarkdownRenderer.render(
+            "One paragraph that is long enough to wrap onto more than one line in a narrow view.",
+            config: .baseline())
+        let view = ResponseMarkdownTextView()
+        view.setMarkdownAttributedText(text)
+        let width: CGFloat = 160
+        let height = view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        view.frame = CGRect(x: 0, y: 0, width: width, height: height - 0.5)
+        view.layoutIfNeeded()
+        var lines: [NSTextLineFragment] = []
+        if let layout = view.textLayoutManager {
+            _ = layout.enumerateTextLayoutFragments(from: layout.documentRange.location, options: [.ensuresLayout]) { fragment in
+                lines += fragment.textLineFragments
+                return true
+            }
+        }
+        XCTAssertGreaterThan(lines.count, 1)
+        XCTAssertEqual(lines.reduce(0) { $0 + $1.characterRange.length }, text.length, text.string)
+        XCTAssertEqual(view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, height)
+    }
+
     func testCurrencyEscapedDollarsAndCodeStayLiteralWhileMathRenders() {
         let text = render(#"""
         Pay $5 and $10. Escaped \$x\$. Formula \(x^2\).

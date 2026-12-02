@@ -7,6 +7,20 @@ protocol SelectionHandleTouchReporting {
     var isTouchOnSelectionHandle: Bool { get }
 }
 
+/// A text container whose height never limits layout.
+///
+/// UIKit sizes a non-scrolling text view's container to the view's bounds,
+/// and TextKit 2 lays out no line that ends below the container. A view
+/// placed even a fraction of a point shorter than its measured text then
+/// keeps its height but leaves its last line blank. The view is always sized
+/// to its measured text, so a height limit can only drop lines.
+final class MarkdownTextContainer: NSTextContainer {
+    override var size: CGSize {
+        get { super.size }
+        set { super.size = CGSize(width: newValue.width, height: .greatestFiniteMagnitude) }
+    }
+}
+
 class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
     var styleConfig: MarkdownStyleConfig = .baseline() {
         didSet {
@@ -138,8 +152,17 @@ class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
         return CGSize(width: UIView.noIntrinsicMetric, height: size.height)
     }
 
+    /// The text layout manager only holds its content storage weakly.
+    private let contentStorage: NSTextContentStorage
+
     init() {
-        super.init(frame: .zero, textContainer: nil)
+        let container = MarkdownTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        let layoutManager = NSTextLayoutManager()
+        layoutManager.textContainer = container
+        let storage = NSTextContentStorage()
+        storage.addTextLayoutManager(layoutManager)
+        contentStorage = storage
+        super.init(frame: .zero, textContainer: container)
         configure()
     }
 
