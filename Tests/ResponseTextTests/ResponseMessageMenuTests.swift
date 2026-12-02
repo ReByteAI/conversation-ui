@@ -55,6 +55,20 @@ import UIKit
         XCTAssertFalse(textView.canBecomeFirstResponder)
     }
 
+    func testOverlaySelectActionUsesTheHostTitle() {
+        func titles(_ actions: MarkdownMessageActions) -> [String] {
+            let overlay = ResponseActionsOverlay(textView: view("Reply text."), actions: actions, sourceRect: .zero)
+            overlay.loadViewIfNeeded()
+            func buttons(_ view: UIView) -> [UIButton] {
+                if let button = view as? UIButton { return [button] }
+                return view.subviews.flatMap(buttons)
+            }
+            return buttons(overlay.view).compactMap { $0.configuration?.title }
+        }
+        XCTAssertEqual(titles(MarkdownMessageActions()), ["Copy", "Select", "Share"])
+        XCTAssertEqual(titles(MarkdownMessageActions(reply: {}, selectTitle: "Select text")), ["Reply", "Copy", "Select text", "Share"])
+    }
+
     func testHardBreaksCopyAsNewlinesAndAPlainTextSourceCopiesVerbatim() {
         let textView = view("\u{200B} Line one  \nLine two")
         textView.pasteboard = .withUniqueName()

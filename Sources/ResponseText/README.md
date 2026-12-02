@@ -43,7 +43,8 @@ Long press opens message actions in the style the host picks with
 **Copy**, **Copy as Markdown** and **Select Text**. `.actionsOverlay` shows the
 frozen response above **Copy**, **Select** and **Share**; hosts can provide
 `MarkdownMessageActions` through `.markdownMessageActions` to add **Reply** and an
-upper 👍 / 👎 strip, with asynchronous load/save closures.
+upper 👍 / 👎 strip, with asynchronous load/save closures, and to rename **Select**
+with `selectTitle`.
 The renderer shows confirmed feedback only and keeps retry IDs for failed saves.
 Tapping outside the cards dismisses the menu, including the empty space beside
 the action list and between cards. Layout containers must not intercept those taps.

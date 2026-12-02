@@ -8,11 +8,13 @@ import UIKit
     public var submitFeedback: ((String, String) async throws -> String)?
     public var background: UIColor
     public var foreground: UIColor
+    /// The title of the action that starts native selection.
+    public var selectTitle: String
     public init(reply: (() -> Void)? = nil, loadFeedback: (() async throws -> String?)? = nil,
                 submitFeedback: ((String, String) async throws -> String)? = nil,
-                background: UIColor = .secondarySystemBackground, foreground: UIColor = .label) {
+                background: UIColor = .secondarySystemBackground, foreground: UIColor = .label, selectTitle: String = "Select") {
         self.reply = reply; self.loadFeedback = loadFeedback; self.submitFeedback = submitFeedback
-        self.background = background; self.foreground = foreground
+        self.background = background; self.foreground = foreground; self.selectTitle = selectTitle
     }
 }
 
@@ -174,7 +176,7 @@ public extension View {
         let menu = UIStackView(); menu.axis = .vertical
         if actions.reply != nil { menu.addArrangedSubview(action("Reply", "arrowshape.turn.up.left") { [weak self] in self?.close(completion: self?.actions.reply) }) }
         menu.addArrangedSubview(action("Copy", "doc.on.doc") { [weak self] in self?.onCopy?(); self?.close() })
-        menu.addArrangedSubview(action("Select", "text.cursor") { [weak self] in self?.close(selecting: true, completion: self?.onSelect) })
+        menu.addArrangedSubview(action(actions.selectTitle, "text.cursor") { [weak self] in self?.close(selecting: true, completion: self?.onSelect) })
         menu.addArrangedSubview(action("Share", "square.and.arrow.up") { [weak self] in self?.close(completion: self?.onShare) })
         let menuCard = card(menu, radius: 24, inset: 6)
         let spacer = UIView(); spacer.isUserInteractionEnabled = false
