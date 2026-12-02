@@ -22,6 +22,7 @@ struct MarkdownTextViewRepresentable: UIViewRepresentable {
     var onCustomLinkPress: ((URL, String) -> Void)? = nil
     var onBlockquoteFrames: (([CGRect]) -> Void)? = nil
     var readableSuffix: String? = nil
+    var plainText: String? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -53,6 +54,7 @@ struct MarkdownTextViewRepresentable: UIViewRepresentable {
         context.coordinator.onCustomLinkPress = onCustomLinkPress
         textView.onCustomLinkPress = onCustomLinkPress
         textView.onBlockquoteFrames = onBlockquoteFrames
+        textView.plainTextSource = plainText
         textView.styleConfig = styleConfig
         textView.isSelectionEnabled = isSelectionEnabled
         textView.tintColor = selectionColor.map { UIColor($0) }
@@ -194,7 +196,7 @@ struct MarkdownTextViewRepresentable: UIViewRepresentable {
             editMenuForTextIn range: NSRange,
             suggestedActions: [UIMenuElement]
         ) -> UIMenu? {
-            let specs = SelectionMenuItems.build(
+            let specs = (textView as? MarkdownTextView)?.plainTextSource != nil ? [] : SelectionMenuItems.build(
                 config: selectionMenuConfig,
                 selectedRange: range,
                 attributedText: textView.attributedText ?? NSAttributedString(),
@@ -230,7 +232,7 @@ struct MarkdownTextViewRepresentable: UIViewRepresentable {
                   range.location < attributedText.length, range.length > 0 else { return nil }
             let clamped = NSRange(location: range.location,
                 length: min(range.length, attributedText.length - range.location))
-            let text = MarkdownTextView.plainText(of: attributedText, in: clamped)
+            let text = MarkdownTextView.pasteboardText(of: attributedText, in: clamped)
             return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
         }
 

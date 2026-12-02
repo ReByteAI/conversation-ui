@@ -142,13 +142,18 @@ final class ResponseMessageMenu: NSObject, UIContextMenuInteractionDelegate, UIE
 
     func copyResponse() {
         guard let textView else { return }
+        if let source = textView.plainTextSource {
+            textView.pasteboard.items = [["public.utf8-plain-text": MarkdownTextView.joined(source, readableSuffix)]]
+            return
+        }
         textView.copyText(in: NSRange(location: 0, length: textView.attributedText.length), suffix: readableSuffix)
     }
 
     /// The whole response as plain text, with the host's suffix.
     func readableResponse() -> String {
         guard let textView else { return "" }
-        let text = MarkdownTextView.plainText(of: textView.attributedText, in: NSRange(location: 0, length: textView.attributedText.length))
+        if let source = textView.plainTextSource { return MarkdownTextView.joined(source, readableSuffix) }
+        let text = MarkdownTextView.pasteboardText(of: textView.attributedText, in: NSRange(location: 0, length: textView.attributedText.length))
         return MarkdownTextView.joined(text, readableSuffix)
     }
 
@@ -178,6 +183,7 @@ final class ResponseMessageMenu: NSObject, UIContextMenuInteractionDelegate, UIE
 
     func copyMarkdown() {
         guard let textView else { return }
+        if textView.plainTextSource != nil { copyResponse(); return }
         let text = textView.attributedText ?? NSAttributedString()
         textView.pasteboard.string = MarkdownExtractor.markdown(for: NSRange(location: 0, length: text.length),
             in: text, sourceMarkdown: source?.markdown, flags: source?.flags ?? .commonMark)

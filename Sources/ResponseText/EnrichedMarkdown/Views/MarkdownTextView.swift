@@ -247,6 +247,10 @@ class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
     /// process is not authorized to access.
     var pasteboard: UIPasteboard = .general
 
+    /// The host's plain text for this document (`markdownPlainText`); copies
+    /// are then plain text only.
+    var plainTextSource: String?
+
     /// System Copy puts plain text plus a styled HTML flavor on the
     /// pasteboard, so rich-text targets keep the formatting.
     override func copy(_ sender: Any?) {
@@ -272,7 +276,11 @@ class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
             return
         }
         let clamped = NSRange(location: range.location, length: min(range.length, attributedText.length - range.location))
-        let plain = Self.joined(Self.plainText(of: attributedText, in: clamped), suffix)
+        let plain = Self.joined(Self.pasteboardText(of: attributedText, in: clamped), suffix)
+        if plainTextSource != nil {
+            pasteboard.items = [["public.utf8-plain-text": plain]]
+            return
+        }
         var html = MarkdownHTMLGenerator.generateHTML(
             from: attributedText,
             in: clamped,
@@ -293,6 +301,14 @@ class MarkdownTextView: UITextView, SelectionHandleTouchReporting {
         guard let suffix, !suffix.isEmpty else { return text }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return body.isEmpty ? suffix : body + "\n\n" + suffix
+    }
+
+    /// Copied and shared text: `plainText` with hard line breaks (U+2028) as
+    /// newlines and without zero-width spaces (U+200B), as in the HTML flavor.
+    nonisolated static func pasteboardText(of attributedText: NSAttributedString, in range: NSRange) -> String {
+        plainText(of: attributedText, in: range)
+            .replacingOccurrences(of: "\u{2028}", with: "\n")
+            .replacingOccurrences(of: "\u{200B}", with: "")
     }
 
     /// Plain text for the pasteboard, with table attachment characters

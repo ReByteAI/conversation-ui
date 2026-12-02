@@ -20,6 +20,10 @@ private struct MarkdownReadableSuffixKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
+private struct MarkdownPlainTextKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
 public extension EnvironmentValues {
     var markdownLinkPressHandler: ((URL) -> Void)? {
         get { self[MarkdownLinkPressHandlerKey.self] }
@@ -44,6 +48,11 @@ public extension EnvironmentValues {
     var markdownReadableSuffix: String? {
         get { self[MarkdownReadableSuffixKey.self] }
         set { self[MarkdownReadableSuffixKey.self] = newValue }
+    }
+
+    var markdownPlainText: String? {
+        get { self[MarkdownPlainTextKey.self] }
+        set { self[MarkdownPlainTextKey.self] = newValue }
     }
 }
 
@@ -75,5 +84,13 @@ public extension View {
     /// and Share of the whole response end with it.
     func markdownReadableSuffix(_ text: String?) -> some View {
         environment(\.markdownReadableSuffix, text)
+    }
+
+    /// The plain text the document was rendered from, for example a person's
+    /// message escaped as Markdown. Whole-response Copy and Share use it
+    /// verbatim, and every copy from the response, whole or selected, is plain
+    /// text only: no styled HTML flavor and no Markdown items.
+    func markdownPlainText(_ text: String?) -> some View {
+        environment(\.markdownPlainText, text)
     }
 }

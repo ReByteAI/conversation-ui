@@ -55,6 +55,32 @@ import UIKit
         XCTAssertFalse(textView.canBecomeFirstResponder)
     }
 
+    func testHardBreaksCopyAsNewlinesAndAPlainTextSourceCopiesVerbatim() {
+        let textView = view("\u{200B} Line one  \nLine two")
+        textView.pasteboard = .withUniqueName()
+        defer { UIPasteboard.remove(withName: textView.pasteboard.name) }
+        XCTAssertEqual(textView.attributedText.string, "\u{200B} Line one\u{2028}Line two")
+        textView.messageMenu.copyResponse()
+        XCTAssertEqual(textView.pasteboard.string, " Line one\nLine two")
+        XCTAssertEqual(textView.messageMenu.readableResponse(), " Line one\nLine two")
+        let coordinator = MarkdownTextViewRepresentable.Coordinator()
+        let markdownItems = coordinator.textView(textView, editMenuForTextIn: NSRange(location: 2, length: 4), suggestedActions: [])
+        XCTAssertTrue(markdownItems?.children.contains { $0 is UIMenu } ?? false)
+
+        textView.plainTextSource = " Typed *as is*\n\nLine two"
+        textView.messageMenu.copyResponse()
+        XCTAssertEqual(textView.pasteboard.string, " Typed *as is*\n\nLine two")
+        XCTAssertNil(textView.pasteboard.value(forPasteboardType: "public.html"))
+        XCTAssertEqual(textView.messageMenu.readableResponse(), " Typed *as is*\n\nLine two")
+
+        textView.selectedRange = NSRange(location: 0, length: 13)
+        textView.copy(nil)
+        XCTAssertEqual(textView.pasteboard.string, " Line one\nLi")
+        XCTAssertNil(textView.pasteboard.value(forPasteboardType: "public.html"))
+        let plainItems = coordinator.textView(textView, editMenuForTextIn: NSRange(location: 2, length: 4), suggestedActions: [])
+        XCTAssertFalse(plainItems?.children.contains { $0 is UIMenu } ?? true, "No Markdown items for plain text")
+    }
+
     func testParagraphSelectionStartsAtThePressedParagraphAndTrimsNewlines() throws {
         let textView = view("First paragraph.\n\nSecond paragraph with **bold words**.\n\nLast paragraph.")
         let string = textView.attributedText.string as NSString

@@ -47,7 +47,10 @@ upper 👍 / 👎 strip, with asynchronous load/save closures.
 The renderer shows confirmed feedback only and keeps retry IDs for failed saves.
 Tapping outside the cards dismisses the menu, including the empty space beside
 the action list and between cards. Layout containers must not intercept those taps.
-Copy exports the whole rendered response without selecting it. Select closes
+Copy exports the whole rendered response without selecting it; hard line breaks
+copy as newlines and zero-width spaces are dropped. A document rendered from plain text (for example a person's
+message escaped as Markdown) passes that text to `.markdownPlainText`: whole-response
+Copy and Share then use it verbatim, and every copy is plain text only. Select closes
 the message menu and starts native selection at the pressed paragraph. The
 selection menu offers **Copy**, **Select All**, and **More** for format-specific
 copy actions; `.markdownSelectionAction` puts one host action before Copy. Copying or tapping elsewhere ends selection. A fresh long press

@@ -23,6 +23,7 @@ Local adaptations:
 - Add selection-state reporting and edge scrolling in the enclosing conversation.
 - Exit abandoned selections on outside taps and fresh body touches; keep handle drags active. Anchor the compact selection menu around selected lines.
 - Restore equation source in plain/HTML copy, including equations inside table cells.
+- Copy and share hard line breaks (U+2028) as newlines, without zero-width spaces.
 - Accept only web/mail/telephone links and HTTP(S) image destinations.
 - Preserve paragraph leading while indenting lists, space list items and retain
   continued paragraphs without duplicate markers; restore enclosing block styles.
@@ -38,6 +39,8 @@ Local adaptations:
     selected rendered text (Rebyte's Ask Rebyte).
   - `Link().customURLs` + `onCustomLinkPress`, `onMarkdownBlockquoteFrames`,
     `Blockquote().trailingInset`, `markdownReadableSuffix` (Impo's reply parts).
+  - `markdownPlainText`: the plain text a document was escaped from; whole-response
+    Copy and Share use it verbatim and copies are plain text only.
   - `MarkdownMenuIcons.imageProvider` (Impo's Lucide artwork; system symbols otherwise).
 - Size images, tables and formulas for the largest connected screen (iPhone Duo).
 - Render a row's first document synchronously so lazy conversation rows have their

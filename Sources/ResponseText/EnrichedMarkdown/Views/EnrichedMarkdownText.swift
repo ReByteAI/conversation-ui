@@ -13,6 +13,7 @@ public struct EnrichedMarkdownText: View {
     @Environment(\.markdownCustomLinkPressHandler) private var onCustomLinkPress
     @Environment(\.markdownBlockquoteFrames) private var onBlockquoteFrames
     @Environment(\.markdownReadableSuffix) private var readableSuffix
+    @Environment(\.markdownPlainText) private var plainText
     @Environment(\.markdownSelectionMenu) private var selectionMenuConfig
     @Environment(\.markdownSelectionAction) private var selectionAction
     @Environment(\.markdownSelectable) private var isSelectionEnabled
@@ -78,7 +79,7 @@ public struct EnrichedMarkdownText: View {
                     onSelectionChanged?(active)
                 }, messageMenuStyle: messageMenuStyle, messageActions: messageActions, messageHandle: messageHandle,
                 onCustomLinkPress: onCustomLinkPress, onBlockquoteFrames: onBlockquoteFrames,
-                readableSuffix: readableSuffix
+                readableSuffix: readableSuffix, plainText: plainText
             )
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {
