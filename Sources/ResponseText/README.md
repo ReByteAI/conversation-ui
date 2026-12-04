@@ -44,9 +44,11 @@ Long press opens message actions in the style the host picks with
 frozen response above **Copy**, **Select** and **Share**; hosts can provide
 `MarkdownMessageActions` through `.markdownMessageActions` to add **Reply** and an
 upper 👍 / 👎 strip, with asynchronous load/save closures, and to rename **Select**
-with `selectTitle`. A host that draws the response in a bubble passes its padding and
-corners as `MarkdownMessageBubble`: the menu then shows the response where the bubble is
-and as wide as it is, in that bubble, with the actions on the bubble's side.
+with `selectTitle`. `extraActions` adds buttons between **Reply** and **Copy** in the
+order supplied. Their callbacks run after the overlay closes. A host that draws the
+response in a bubble passes its padding and corners as `MarkdownMessageBubble`: the
+menu then shows the response where the bubble is and as wide as it is, in that bubble,
+with the actions on the bubble's side.
 The renderer shows confirmed feedback only and keeps retry IDs for failed saves.
 Tapping outside the cards dismisses the menu, including the empty space beside
 the action list and between cards. Layout containers must not intercept those taps.

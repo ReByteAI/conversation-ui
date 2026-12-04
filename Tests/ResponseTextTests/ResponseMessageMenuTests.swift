@@ -55,21 +55,33 @@ import UIKit
         XCTAssertFalse(textView.canBecomeFirstResponder)
     }
 
-    func testOverlaySelectActionUsesTheHostTitle() {
-        func titles(_ actions: MarkdownMessageActions) -> [String] {
-            let overlay = ResponseActionsOverlay(textView: view("Reply text."), actions: actions, sourceRect: .zero)
-            overlay.loadViewIfNeeded()
-            func buttons(_ view: UIView) -> [UIButton] {
-                if let button = view as? UIButton { return [button] }
-                return view.subviews.flatMap(buttons)
-            }
-            return buttons(overlay.view).compactMap { $0.configuration?.title }
+    private func actionTitles(_ actions: MarkdownMessageActions) -> [String] {
+        let overlay = ResponseActionsOverlay(textView: view("Reply text."), actions: actions, sourceRect: .zero)
+        overlay.loadViewIfNeeded()
+        func buttons(_ view: UIView) -> [UIButton] {
+            if let button = view as? UIButton { return [button] }
+            return view.subviews.flatMap(buttons)
         }
-        XCTAssertEqual(titles(MarkdownMessageActions()), ["Copy", "Select", "Share"])
-        XCTAssertEqual(titles(MarkdownMessageActions(reply: {}, selectTitle: "Select text")), ["Reply", "Copy", "Select text", "Share"])
+        return buttons(overlay.view).compactMap { $0.configuration?.title }
+    }
+
+    func testOverlaySelectActionUsesTheHostTitle() {
+        XCTAssertEqual(actionTitles(MarkdownMessageActions()), ["Copy", "Select", "Share"])
+        XCTAssertEqual(actionTitles(MarkdownMessageActions(reply: {}, selectTitle: "Select text")), ["Reply", "Copy", "Select text", "Share"])
         let overlay = ResponseActionsOverlay(textView: view("Reply text."), actions: MarkdownMessageActions(selectTitle: "Select text"), sourceRect: .zero)
         overlay.loadViewIfNeeded()
         XCTAssertNotNil(Self.subview(of: overlay.view, id: "message.menu.select"), "The identifier stays the same whatever the title")
+    }
+
+    func testOverlayInsertsHostActionsBetweenReplyAndCopy() {
+        let extras: [MarkdownMessageActions.ExtraAction] = [
+            .init(id: "ask", title: "Ask agent", systemImage: "sparkles", perform: {}),
+            .init(id: "bookmark", title: "Bookmark", systemImage: "bookmark", perform: {}),
+        ]
+        XCTAssertEqual(actionTitles(MarkdownMessageActions(reply: {}, extraActions: extras)),
+                       ["Reply", "Ask agent", "Bookmark", "Copy", "Select", "Share"])
+        XCTAssertEqual(actionTitles(MarkdownMessageActions(extraActions: extras)),
+                       ["Ask agent", "Bookmark", "Copy", "Select", "Share"])
     }
 
     func testBubbleMenuShowsTheResponseWhereAndAsWideAsItsBubble() throws {

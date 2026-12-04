@@ -3,6 +3,20 @@ import UIKit
 
 /// Host-owned actions and authenticated feedback. Provider details stay outside the renderer.
 @MainActor public struct MarkdownMessageActions {
+    public struct ExtraAction {
+        public let id: String
+        public let title: String
+        public let systemImage: String
+        public let perform: () -> Void
+
+        public init(id: String, title: String, systemImage: String, perform: @escaping () -> Void) {
+            self.id = id
+            self.title = title
+            self.systemImage = systemImage
+            self.perform = perform
+        }
+    }
+
     public var reply: (() -> Void)?
     public var loadFeedback: (() async throws -> String?)?
     public var submitFeedback: ((String, String) async throws -> String)?
@@ -14,12 +28,16 @@ import UIKit
     /// response where it is and as wide as it is, in that bubble, instead of a
     /// full-width card.
     public var bubble: MarkdownMessageBubble?
+    /// Overlay actions shown after Reply and before Copy.
+    public var extraActions: [ExtraAction]
+
     public init(reply: (() -> Void)? = nil, loadFeedback: (() async throws -> String?)? = nil,
                 submitFeedback: ((String, String) async throws -> String)? = nil,
                 background: UIColor = .secondarySystemBackground, foreground: UIColor = .label, selectTitle: String = "Select",
-                bubble: MarkdownMessageBubble? = nil) {
+                bubble: MarkdownMessageBubble? = nil, extraActions: [ExtraAction] = []) {
         self.reply = reply; self.loadFeedback = loadFeedback; self.submitFeedback = submitFeedback
         self.background = background; self.foreground = foreground; self.selectTitle = selectTitle; self.bubble = bubble
+        self.extraActions = extraActions
     }
 }
 
@@ -197,6 +215,11 @@ public extension View {
         stack.addArrangedSubview(message)
         let menu = UIStackView(); menu.axis = .vertical
         if actions.reply != nil { menu.addArrangedSubview(action("Reply", "arrowshape.turn.up.left", id: "reply") { [weak self] in self?.close(completion: self?.actions.reply) }) }
+        for item in actions.extraActions {
+            menu.addArrangedSubview(action(item.title, item.systemImage, id: item.id) { [weak self] in
+                self?.close(completion: item.perform)
+            })
+        }
         menu.addArrangedSubview(action("Copy", "doc.on.doc", id: "copy") { [weak self] in self?.onCopy?(); self?.close() })
         menu.addArrangedSubview(action(actions.selectTitle, "text.cursor", id: "select") { [weak self] in self?.close(selecting: true, completion: self?.onSelect) })
         menu.addArrangedSubview(action("Share", "square.and.arrow.up", id: "share") { [weak self] in self?.close(completion: self?.onShare) })
