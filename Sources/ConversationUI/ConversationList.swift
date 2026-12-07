@@ -5,7 +5,8 @@ import UIKit
 /// One row of a `ConversationList`: a message, a separator, a status line.
 public struct ConversationListRow: Identifiable {
     public let id: String
-    /// Changes when the row's content changes while it is off screen, so its height is measured again.
+    /// Changes when the row's content changes, so its height is measured again. A rendered row is
+    /// measured in the same update, so its new height and its neighbours' places show in one frame.
     public let revision: AnyHashable
     public let content: AnyView
 
@@ -193,7 +194,10 @@ private struct ConversationListRowRoot: View {
             unread.update(ids, following: follow.following || !enabled)
         }
         for row in rows {
-            if let previous = content[row.id], previous.revision != row.revision, live[row.id] == nil {
+            if let previous = content[row.id], previous.revision != row.revision {
+                // A rendered row is measured again in this pass, not when it reports after the frame:
+                // the row would otherwise draw its new content in its old frame for one frame, and
+                // rows added or removed beside it in this update would move before it does.
                 geometry.measured.remove(row.id)
             }
         }
@@ -318,6 +322,8 @@ private struct ConversationListRowRoot: View {
             }
             if !geometry.measured.contains(id), let row = live[id] {
                 let size = row.host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+                // This measurement is newer than a report still waiting for the next pass.
+                reportedHeights[id] = nil
                 changed = setHeight(ceil(size.height), for: id) || changed
             }
         }

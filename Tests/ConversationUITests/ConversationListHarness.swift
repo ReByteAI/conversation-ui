@@ -25,7 +25,11 @@ struct ConversationListHarness {
     }
 
     func show(_ ids: [String]) {
-        controller.update(rows: ids.map(Self.row), environment: EnvironmentValues(), style: style,
+        show(rows: ids.map { Self.row($0) })
+    }
+
+    func show(rows: [ConversationListRow]) {
+        controller.update(rows: rows, environment: EnvironmentValues(), style: style,
                           enabled: true, isInteracting: false, followRequest: 0)
     }
 
@@ -38,8 +42,8 @@ struct ConversationListHarness {
 
     func close() { window.isHidden = true }
 
-    private static func row(_ id: String) -> ConversationListRow {
-        ConversationListRow(id: id) { Text("Message \(id)").frame(maxWidth: .infinity, minHeight: 80) }
+    static func row(_ id: String, height: CGFloat = 80, revision: Int = 0) -> ConversationListRow {
+        ConversationListRow(id: id, revision: revision) { Text("Message \(id)").frame(maxWidth: .infinity, minHeight: height) }
     }
 }
 #endif
