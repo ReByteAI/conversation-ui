@@ -39,6 +39,11 @@ The design follows Telegram's chat list (iOS 18+ only; macOS has no list yet):
   selection) through closures, and pass `isInteracting` to pause following.
 - `onReachTop` fires once the oldest row is within the preload distance, once per
   set of rows, so the next history page loads before the reader arrives.
+- With `onJump` the list compares every pass with the one before and reports a
+  `ConversationJump`: a visible row whose bottom edge moved down while following,
+  or a row id that left and came back within two seconds. A report names row
+  ids, a distance and the host's `cause` for the update; it never holds content.
+  Without `onJump` nothing is measured.
 
 Dragging pauses following; reaching the actual bottom (within one point of rounding)
 or invoking the supplied action resumes it. A small upward drag must stay in history
@@ -48,7 +53,8 @@ period.
 Validation:
 
 - Run the package tests on an iOS simulator (command above): geometry, follow state,
-  unread counting and the response renderer.
+  unread counting, the jump detector with a replay of one conversation's row
+  orders, and the response renderer.
 - In the Impo checkout: `IMPO_IOS_TEST_CLASS=InstantNativeTests/ConversationScrollingTests npm run test:ios:app -- --simulator <UDID>` — hosted-view checks for append/resize, tab restoration, selection, history paging, prepend and resize anchoring, and a 3,000-row list that keeps fewer than 60 rows alive.
 - In the Impo checkout, a Debug build launched with `--scroll-soak <file>` scrolls the main chat through its whole history and back, writing the memory footprint every half second.
 - Build Rebyte after resolving its pinned remote dependency.

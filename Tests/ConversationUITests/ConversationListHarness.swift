@@ -24,13 +24,13 @@ struct ConversationListHarness {
         controller.view.layoutIfNeeded()
     }
 
-    func show(_ ids: [String]) {
-        show(rows: ids.map { Self.row($0) })
+    func show(_ ids: [String], cause: String = "update") {
+        show(rows: ids.map { Self.row($0) }, cause: cause)
     }
 
-    func show(rows: [ConversationListRow]) {
+    func show(rows: [ConversationListRow], cause: String = "update") {
         controller.update(rows: rows, environment: EnvironmentValues(), style: style,
-                          enabled: true, isInteracting: false, followRequest: 0)
+                          enabled: true, isInteracting: false, followRequest: 0, cause: cause)
     }
 
     /// Lets the rows render and report their heights, and the list run its next passes.

@@ -43,14 +43,20 @@ public struct ConversationList<Accessory: View>: View {
     private let onReachTop: () -> Void
     private let reveal: ConversationListReveal?
     private let onVisibleRows: ([String]) -> Void
+    private let cause: String
+    private let onJump: ((ConversationJump) -> Void)?
     private let accessory: (ConversationScrollStatus, @escaping () -> Void) -> Accessory
     @State private var status = ConversationScrollStatus(isFollowing: true, isAtBottom: true, unreadCount: 0)
     @State private var followRequests = 0
 
+    /// With `onJump` the list checks every pass for what a reader sees as a jump
+    /// (`ConversationJump`) and names `cause`, the host's word for this update, in the report.
+    /// Without it nothing is measured.
     public init(rows: [ConversationListRow], enabled: Bool = true, isInteracting: Bool = false,
                 scrollRequest: Int = 0, spacing: CGFloat = 0, padding: EdgeInsets = EdgeInsets(),
                 maximumWidth: CGFloat = .infinity, onReachTop: @escaping () -> Void = {},
                 reveal: ConversationListReveal? = nil, onVisibleRows: @escaping ([String]) -> Void = { _ in },
+                cause: String = "update", onJump: ((ConversationJump) -> Void)? = nil,
                 @ViewBuilder accessory: @escaping (ConversationScrollStatus, @escaping () -> Void) -> Accessory) {
         self.rows = rows
         self.enabled = enabled
@@ -62,13 +68,16 @@ public struct ConversationList<Accessory: View>: View {
         self.onReachTop = onReachTop
         self.reveal = reveal
         self.onVisibleRows = onVisibleRows
+        self.cause = cause
+        self.onJump = onJump
         self.accessory = accessory
     }
 
     public var body: some View {
         ConversationListRepresentable(rows: rows, enabled: enabled, isInteracting: isInteracting,
             followRequest: scrollRequest + followRequests, spacing: spacing, padding: padding,
-            maximumWidth: maximumWidth, onReachTop: onReachTop, reveal: reveal, onVisibleRows: onVisibleRows) { status = $0 }
+            maximumWidth: maximumWidth, onReachTop: onReachTop, reveal: reveal, onVisibleRows: onVisibleRows,
+            cause: cause, onJump: onJump) { status = $0 }
             .overlay(alignment: .bottom) { accessory(status) { followRequests += 1 } }
     }
 }
@@ -84,6 +93,8 @@ private struct ConversationListRepresentable: UIViewControllerRepresentable {
     let onReachTop: () -> Void
     let reveal: ConversationListReveal?
     let onVisibleRows: ([String]) -> Void
+    let cause: String
+    let onJump: ((ConversationJump) -> Void)?
     let onStatus: (ConversationScrollStatus) -> Void
 
     func makeUIViewController(context: Context) -> ConversationListController { ConversationListController() }
@@ -92,9 +103,10 @@ private struct ConversationListRepresentable: UIViewControllerRepresentable {
         controller.onReachTop = onReachTop
         controller.onStatus = onStatus
         controller.onVisibleRows = onVisibleRows
+        controller.onJump = onJump
         controller.update(rows: rows, environment: context.environment, style: .init(spacing: spacing,
             padding: padding, maximumWidth: maximumWidth), enabled: enabled, isInteracting: isInteracting,
-            followRequest: followRequest, reveal: reveal)
+            followRequest: followRequest, reveal: reveal, cause: cause)
     }
 }
 
@@ -143,7 +155,12 @@ private struct ConversationListRowRoot: View {
     var onReachTop: () -> Void = {}
     var onStatus: (ConversationScrollStatus) -> Void = { _ in }
     var onVisibleRows: ([String]) -> Void = { _ in }
+    /// Set to check every pass for jumps; nil measures nothing.
+    var onJump: ((ConversationJump) -> Void)? {
+        didSet { if onJump == nil { jumps = ConversationJumpDetector() } }
+    }
 
+    private var jumps = ConversationJumpDetector()
     private let scroll = UIScrollView()
     private(set) var geometry = ConversationListGeometry()
     private var content: [String: ConversationListRow] = [:]
@@ -179,7 +196,7 @@ private struct ConversationListRowRoot: View {
     // MARK: Inputs
 
     func update(rows: [ConversationListRow], environment: EnvironmentValues, style: Style, enabled: Bool,
-                isInteracting: Bool, followRequest: Int, reveal: ConversationListReveal? = nil) {
+                isInteracting: Bool, followRequest: Int, reveal: ConversationListReveal? = nil, cause: String = "update") {
         var anchor = currentAnchor()
         self.environment = environment
         if self.style != style {
@@ -221,7 +238,7 @@ private struct ConversationListRowRoot: View {
             anchor = .row(id: reveal.id, offset: 0)
         }
         // Following may resume in this update (selection ended, search cleared, a follow request).
-        relayout(anchor: canFollow ? .bottom : anchor)
+        relayout(anchor: canFollow ? .bottom : anchor, cause: cause)
     }
 
     // MARK: Layout
@@ -233,12 +250,12 @@ private struct ConversationListRowRoot: View {
             width = scroll.bounds.width
             invalidateMeasurements()
         }
-        relayout(anchor: anchor)
+        relayout(anchor: anchor, cause: "layout")
     }
 
     func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
         // The keyboard or composer changed the visible area; keep the same row (or the bottom) in view.
-        relayout(anchor: currentAnchor())
+        relayout(anchor: currentAnchor(), cause: "inset")
     }
 
     private var viewport: CGFloat { scroll.bounds.height - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom }
@@ -263,7 +280,7 @@ private struct ConversationListRowRoot: View {
     /// another animation (the keyboard hiding, an animated SwiftUI transaction); without this guard
     /// a new row's frame would animate from its zero frame, so the row would slide down from the top
     /// of the conversation, and the content offset would animate with it.
-    private func relayout(anchor: ConversationListGeometry.Anchor) {
+    private func relayout(anchor: ConversationListGeometry.Anchor, cause: String) {
         guard width > 0, !applying else { return }
         applying = true
         defer { applying = false }
@@ -273,6 +290,22 @@ private struct ConversationListRowRoot: View {
             layoutPass(anchor: anchor)
             CATransaction.commit()
         }
+        reportJumps(cause)
+    }
+
+    /// Compares the rows this pass drew with the pass before (`ConversationJumpDetector`).
+    private func reportJumps(_ cause: String) {
+        guard let onJump else { return }
+        let drawn = geometry.tops.count == geometry.ids.count ? geometry.range(minY: offset, maxY: offset + viewport) : 0..<0
+        let bottom = offset + viewport
+        let visible = drawn.map { index in
+            let frame = geometry.frame(index)
+            return (id: geometry.ids[index], aboveBottom: Double(bottom - frame.minY - frame.height))
+        }
+        let found = jumps.pass(ids: geometry.ids, visible: visible, following: canFollow, now: CACurrentMediaTime(), cause: cause)
+        guard !found.isEmpty else { return }
+        // The host may keep these in SwiftUI state; never write it inside SwiftUI's own update.
+        DispatchQueue.main.async { found.forEach(onJump) }
     }
 
     private func layoutPass(anchor: ConversationListGeometry.Anchor) {
@@ -413,7 +446,7 @@ private struct ConversationListRowRoot: View {
             let anchor = currentAnchor()
             for (id, height) in reportedHeights where live[id] != nil { setHeight(height, for: id) }
             reportedHeights.removeAll()
-            relayout(anchor: anchor)
+            relayout(anchor: anchor, cause: "height")
         }
     }
 
@@ -429,14 +462,14 @@ private struct ConversationListRowRoot: View {
     @objc private func buildMore() {
         displayLink?.invalidate()
         displayLink = nil
-        relayout(anchor: currentAnchor())
+        relayout(anchor: currentAnchor(), cause: "build")
     }
 
     // MARK: Scrolling
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard !applying else { return }
-        relayout(anchor: currentAnchor())
+        relayout(anchor: currentAnchor(), cause: "scroll")
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
