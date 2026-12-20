@@ -66,5 +66,8 @@ It requires Swift 6, iOS 18 or macOS 15.
 
 Extracted without source changes from Impo's ConversationUI component on
 2026-10-19. Original source commit: `6acbe85bc298c03571f1878a81618668e1d7825f`.
-MIT licensed; the original Impo contributor notice is preserved in `LICENSE`.
+ConversationUI uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE).
+The [ResponseText renderer](Sources/ResponseText/UPSTREAM.md) retains its
+[upstream MIT license](Sources/ResponseText/LICENSE) and
+[Impo notice](Sources/ResponseText/LICENSE.impo).
 The list design is modeled on Telegram iOS's `ListView`; no Telegram code is used.
