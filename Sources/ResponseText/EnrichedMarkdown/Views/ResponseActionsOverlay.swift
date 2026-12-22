@@ -4,15 +4,27 @@ import UIKit
 /// Host-owned actions and authenticated feedback. Provider details stay outside the renderer.
 @MainActor public struct MarkdownMessageActions {
     public struct ExtraAction {
+        /// Where the action sits among the overlay's own actions.
+        public enum Placement: Sendable {
+            /// After Reply, before Copy.
+            case beforeCopy
+            /// After Select, before Share.
+            case afterSelect
+            /// After Share, at the end.
+            case afterShare
+        }
+
         public let id: String
         public let title: String
         public let systemImage: String
+        public let placement: Placement
         public let perform: () -> Void
 
-        public init(id: String, title: String, systemImage: String, perform: @escaping () -> Void) {
+        public init(id: String, title: String, systemImage: String, placement: Placement = .beforeCopy, perform: @escaping () -> Void) {
             self.id = id
             self.title = title
             self.systemImage = systemImage
+            self.placement = placement
             self.perform = perform
         }
     }
@@ -28,7 +40,7 @@ import UIKit
     /// response where it is and as wide as it is, in that bubble, instead of a
     /// full-width card.
     public var bubble: MarkdownMessageBubble?
-    /// Overlay actions shown after Reply and before Copy.
+    /// Host actions, each at its `placement` and in the order supplied.
     public var extraActions: [ExtraAction]
 
     public init(reply: (() -> Void)? = nil, loadFeedback: (() async throws -> String?)? = nil,
@@ -215,14 +227,19 @@ public extension View {
         stack.addArrangedSubview(message)
         let menu = UIStackView(); menu.axis = .vertical
         if actions.reply != nil { menu.addArrangedSubview(action("Reply", "arrowshape.turn.up.left", id: "reply") { [weak self] in self?.close(completion: self?.actions.reply) }) }
-        for item in actions.extraActions {
-            menu.addArrangedSubview(action(item.title, item.systemImage, id: item.id) { [weak self] in
-                self?.close(completion: item.perform)
-            })
+        func extras(_ placement: MarkdownMessageActions.ExtraAction.Placement) {
+            for item in actions.extraActions where item.placement == placement {
+                menu.addArrangedSubview(action(item.title, item.systemImage, id: item.id) { [weak self] in
+                    self?.close(completion: item.perform)
+                })
+            }
         }
+        extras(.beforeCopy)
         menu.addArrangedSubview(action("Copy", "doc.on.doc", id: "copy") { [weak self] in self?.onCopy?(); self?.close() })
         menu.addArrangedSubview(action(actions.selectTitle, "text.cursor", id: "select") { [weak self] in self?.close(selecting: true, completion: self?.onSelect) })
+        extras(.afterSelect)
         menu.addArrangedSubview(action("Share", "square.and.arrow.up", id: "share") { [weak self] in self?.close(completion: self?.onShare) })
+        extras(.afterShare)
         let menuCard = card(menu, radius: 24, inset: 6)
         menuSpacer.isUserInteractionEnabled = false
         let menuRow = MessageMenuLayoutStack(arrangedSubviews: [menuCard, menuSpacer])
