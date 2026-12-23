@@ -28,7 +28,8 @@ public enum MarkdownRenderer {
         let renderer = AttributedRenderer(
             config: config,
             imageRequestHeaders: imageRequestHeaders,
-            plugins: plugins
+            plugins: plugins,
+            lineBreaksEndParagraphs: flags.lineBreaksEndParagraphs
         )
         return renderer.renderRoot(annotated)
     }

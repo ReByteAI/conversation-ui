@@ -9,13 +9,15 @@ final class AttributedRenderer {
     init(
         config: MarkdownStyleConfig,
         imageRequestHeaders: [String: String] = [:],
-        plugins: [any MarkdownRenderPlugin] = []
+        plugins: [any MarkdownRenderPlugin] = [],
+        lineBreaksEndParagraphs: Bool = false
     ) {
         self.config = config
         self.factory = RendererFactory(
             config: config,
             imageRequestHeaders: imageRequestHeaders,
-            plugins: plugins
+            plugins: plugins,
+            lineBreaksEndParagraphs: lineBreaksEndParagraphs
         )
         self.rootBlockMargins = plugins.reduce(into: [:]) { margins, plugin in
             for type in plugin.rootBlockNodeTypes where margins[type] == nil {

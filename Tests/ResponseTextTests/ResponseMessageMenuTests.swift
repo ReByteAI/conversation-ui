@@ -143,6 +143,29 @@ import UIKit
         XCTAssertFalse(plainItems?.children.contains { $0 is UIMenu } ?? true, "No Markdown items for plain text")
     }
 
+    func testLineBreaksThatEndParagraphsKeepTheHeightAndLayOutManyLinesFast() {
+        var config = MarkdownStyleConfig.baseline()
+        config.paragraph.lineHeight = 24
+        config.paragraph.marginTop = 0
+        config.paragraph.marginBottom = 0
+        func height(_ text: String, _ ends: Bool) -> CGFloat {
+            let flags = Md4cFlags(hardSoftBreaks: true, preserveBlankLines: true, lineBreaksEndParagraphs: ends)
+            let rendered = MarkdownRenderer.render(text, config: config, flags: flags)
+            XCTAssertEqual(rendered.string.contains("\u{2028}"), !ends)
+            XCTAssertEqual(MarkdownTextView.pasteboardText(of: rendered, in: NSRange(location: 0, length: rendered.length)), text)
+            let textView = ResponseMarkdownTextView()
+            textView.setMarkdownAttributedText(rendered)
+            return textView.sizeThatFits(CGSize(width: 310, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        let line = "今天我们讨论一下这个问题，看看有没有更好的办法。"
+        let mixed = [line, "短", "plain text and more", line, "end"].joined(separator: "\n")
+        XCTAssertEqual(height(mixed, true), height(mixed, false), accuracy: 0.5)
+
+        let start = ContinuousClock.now
+        XCTAssertGreaterThan(height(Array(repeating: line, count: 460).joined(separator: "\n"), true), 10_000)
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+    }
+
     func testParagraphSelectionStartsAtThePressedParagraphAndTrimsNewlines() throws {
         let textView = view("First paragraph.\n\nSecond paragraph with **bold words**.\n\nLast paragraph.")
         let string = textView.attributedText.string as NSString

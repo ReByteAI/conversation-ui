@@ -7,6 +7,10 @@ public struct Md4cFlags: Sendable, Equatable {
     public var permissiveAutolinks: Bool
     public var preserveBlankLines: Bool
     public var admonitions: Bool
+    /// Render a hard line break as the end of a paragraph instead of U+2028.
+    /// TextKit 2 lays out a paragraph again for each U+2028 in it, so many lines
+    /// in one paragraph take quadratic time. Paragraph spacing applies per line.
+    public var lineBreaksEndParagraphs: Bool
 
     /// Set only via `MarkdownRenderPlugin.adjustFlags` (the
     /// EnrichedMarkdownLaTeX product) — base cannot render math nodes.
@@ -20,7 +24,8 @@ public struct Md4cFlags: Sendable, Equatable {
         hardSoftBreaks: Bool = false,
         permissiveAutolinks: Bool = true,
         preserveBlankLines: Bool = false,
-        admonitions: Bool = false
+        admonitions: Bool = false,
+        lineBreaksEndParagraphs: Bool = false
     ) {
         self.underline = underline
         self.superscript = superscript
@@ -30,6 +35,7 @@ public struct Md4cFlags: Sendable, Equatable {
         self.permissiveAutolinks = permissiveAutolinks
         self.preserveBlankLines = preserveBlankLines
         self.admonitions = admonitions
+        self.lineBreaksEndParagraphs = lineBreaksEndParagraphs
     }
 
     public static let commonMark = Md4cFlags()

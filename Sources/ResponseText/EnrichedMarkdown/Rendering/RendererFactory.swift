@@ -4,17 +4,20 @@ final class RendererFactory {
     private let config: MarkdownStyleConfig
     private let imageRequestHeaders: [String: String]
     private let plugins: [any MarkdownRenderPlugin]
+    private let lineBreaksEndParagraphs: Bool
     private var cache: [NodeType: NodeRenderer] = [:]
     private lazy var childrenOnlyRenderer = ChildrenOnlyRenderer(factory: self)
 
     init(
         config: MarkdownStyleConfig,
         imageRequestHeaders: [String: String] = [:],
-        plugins: [any MarkdownRenderPlugin] = []
+        plugins: [any MarkdownRenderPlugin] = [],
+        lineBreaksEndParagraphs: Bool = false
     ) {
         self.config = config
         self.imageRequestHeaders = imageRequestHeaders
         self.plugins = plugins
+        self.lineBreaksEndParagraphs = lineBreaksEndParagraphs
     }
 
     func renderer(for type: NodeType) -> NodeRenderer {
@@ -83,7 +86,7 @@ final class RendererFactory {
         case .link:
             return LinkRenderer(factory: self, config: config)
         case .lineBreak:
-            return LineBreakRenderer()
+            return LineBreakRenderer(endsParagraph: lineBreaksEndParagraphs)
         case .softBreak:
             return SoftBreakRenderer()
         case .code:

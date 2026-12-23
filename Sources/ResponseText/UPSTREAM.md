@@ -39,6 +39,8 @@ Local adaptations:
     selected rendered text (Rebyte's Ask Rebyte).
   - `Link().customURLs` + `onCustomLinkPress`, `onMarkdownBlockquoteFrames`,
     `Blockquote().trailingInset`, `markdownReadableSuffix` (Impo's reply parts).
+  - `Md4cFlags.lineBreaksEndParagraphs`: a hard line break ends the paragraph instead of
+    drawing U+2028, so a long text of many lines lays out in linear time.
   - `markdownPlainText`: the plain text a document was escaped from; whole-response
     Copy and Share use it verbatim and copies are plain text only.
   - `MarkdownMenuIcons.imageProvider` (Impo's Lucide artwork; system symbols otherwise).
